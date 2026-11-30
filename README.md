@@ -1,83 +1,78 @@
-____________________________________________________________________________________
+# Proyecto final — estructura de trabajo
 
+Repositorio preparado para desarrollar una entrega reproducible de analítica y visión por computador: clasificar la calidad y estimar el tamaño de frutas a partir de imágenes, siguiendo CRISP-DM.
 
-# Project Template
-This is the template for the Project I course at the IA Master, Universidad Icesi, Cali Colombia
+## Estado
 
-This template is based on the template proposed by the [Data Science Working Group] (https://github.com/sfbrigade/data-science-wg) Code for the [San Francisco’s Code initiative](https://github.com/sfbrigade/data-science-wg) 
+**Alcance confirmado: clasificación de frutas.** El material preexistente de `sources/` corresponde a Ames (características/precios de viviendas) y ejercicios de bases de datos; es ajeno al proyecto y no se conecta al flujo de visión por computador. Falta acordar las reglas de etiquetado y la salida de tamaño.
 
-*Instructions: Edit this template filling in the titles, information, and links! Feel free to stray a bit to suit your project but try to provide the main information for reviews and feedback purposes.*
-## Remove this table after updating your project's information
-____________________________________________________________________________________
+## Estructura
 
-# Project Name
-This project is a part of the  **Proyecto 1 de Innovación Tecnológica** course in the Applied Artificial Intelligence Master, Universidad Icesi, Cali Colombia. 
+```text
+.
+├── context/                 # Fuentes recibidas; el PDF del proyecto final rige el alcance
+├── data/
+│   ├── annotations/         # Manifiestos y etiquetas auditables
+│   ├── external/            # Datos externos, con fuente/licencia registradas
+│   ├── interim/             # Datos intermedios derivados
+│   ├── processed/           # Datos preparados y particiones reproducibles
+│   └── raw/                 # Imágenes originales inmutables
+├── docs/                    # Arquitectura, instalación y método
+├── experiments/             # Logs, checkpoints y resultados
+├── notebooks/               # Exploración y experimentos
+├── sources/                 # Material preexistente Ames; fuera del flujo nuevo
+├── src/
+│   ├── data/                # Ingesta, validación y preparación
+│   ├── deployment/          # Interfaz e inferencia
+│   ├── evaluation/          # Métricas y análisis de errores
+│   ├── models/              # Modelos tradicionales y CNN
+│   ├── training/            # Entrenamiento y búsqueda de hiperparámetros
+│   ├── utils/               # Configuración y utilidades compartidas
+│   └── main.py              # Entrada provisional
+├── tests/                   # Pruebas unitarias y de integración
+├── skills/                  # Skill portable con contexto para el segundo integrante
+├── requirements.txt         # Dependencias base; versiones por fijar al validar el entorno
+└── estructura_proyecto.md   # Recomendación original del curso
+```
 
-#### -- Project Status: [Active, On-Hold, Completed]
+## Inicio
 
-## Contributing Members
+Consulta [la documentación del proyecto](docs/README.md), la [arquitectura propuesta](docs/arquitectura.md), la [guía de instalación](docs/instalacion.md) y el [mapeo de CRISP-DM](docs/metodologia_crisp_dm.md). Los criterios que se deben cerrar antes de la entrega están en [docs/criterios_aceptacion.md](docs/criterios_aceptacion.md).
 
-**Team Leader: [Full Name](https://github.com/[github handle])(@slackHandle)**
-**Instructor: [Full Name](https://github.com/[github handle])(@slackHandle)**
+## Plan de acción paralelizable
 
-#### Other Members:
+### Contrato conjunto
 
-|Name     |  Email   | 
-|---------|-----------------|
-|[Full Name](https://github.com/[github handle])| @johnDoe        |
-|[Full Name](https://github.com/[github handle]) |     @janeDoe    |
+Antes de separar tareas, acuerden las frutas incluidas, las tres o más clases de calidad, las reglas observables de anotación y la salida de tamaño. Usen `data/annotations/manifest_template.csv` como contrato común. `source_group_id` debe identificar la foto original, espécimen o sesión; recortes, duplicados y aumentos asociados permanecen juntos. Para tamaño, la propuesta inicial es diámetro aparente normalizado a la diagonal de la imagen; requiere fondo controlado y no representa centímetros sin calibración.
 
-## Contact
-* Feel free to contact the team leader or the instructor with any questions or if you are interested in contributing!
+### Persona A — procesamiento de datos y CNN
 
+1. Organiza las fuentes públicas y las 30–50 capturas propias exigidas en `data/external/` y `data/raw/`; documenta procedencia, licencia y condiciones de captura.
+2. Construye el manifiesto completo y selecciona aproximadamente el 50 % de los grupos públicos con `StratifiedGroupKFold(n_splits=2, shuffle=True, random_state=42)`. Conserva todas las capturas propias y registra grupos incluidos/excluidos, semilla y balance. No borra ni altera originales.
+3. Implementa en `src/data/` validación de imágenes, segmentación individual para imágenes mixtas, preprocesamiento y cálculo de diámetro normalizado. Mantiene los identificadores de grupo en todas las salidas.
+4. Entrena en `src/models/` y `src/training/` una CNN pequeña de PyTorch desde cero (2–3 bloques convolucionales). Usa aumentos solo en entrenamiento, semilla fija y parada temprana basada en validación por grupos.
+5. Entrega el manifiesto muestreado, particiones congeladas, máscaras/medidas verificadas y checkpoint con su configuración y métricas.
 
-## Project Intro/Objective
-The purpose of this project is ________. (Describe the main goals of the project and potential civic impact. Limit to a short paragraph, 3-6 Sentences)
+### Persona B — EDA y modelos clásicos
 
-### Partner
-This section should be added when there's a partner institution 
-* [Name of Partner organization/Government department etc..]
-* Website for partner
-* Partner contact: [Name of Contact], [slack handle of contact if any]
-* If you do not have a partner leave this section out
+1. Comienza el EDA cuando Persona A entregue el primer manifiesto y la selección pública; puede preparar desde el inicio el notebook y el lector del contrato. Analiza conteos por fruta/calidad, desbalance, resolución, duplicados, condiciones de captura y ejemplos de errores de anotación en `notebooks/01_eda.ipynb`.
+2. Extrae HOG y color HSV, y entrena dos clasificadores de calidad: `SVC(kernel="rbf")` y `RandomForestClassifier`, en `src/models/` y `src/training/`. Para SVC integra `StandardScaler` dentro de `Pipeline`.
+3. Ajusta hiperparámetros mediante `GridSearchCV` con `f1_macro` y validación por grupos; usa exactamente las particiones congeladas por Persona A. Registra configuraciones, semillas y resultados bajo `experiments/`.
+4. Implementa evaluación común en `src/evaluation/`: macro-F1, balanced accuracy, precision/recall por clase, matriz de confusión y análisis de error sobre el test reservado.
+5. Integra la interfaz en `src/deployment/` con Tkinter + OpenCV: carga de imagen y cámara en vivo, inferencia periódica, predicción de calidad y estimación de tamaño. Consume el contrato de inferencia acordado con Persona A.
 
-### Methods Used
-* Inferential Statistics
-* Machine Learning
-* Data Visualization
-* Predictive Modeling
-* etc.
+### Dependencias y puntos de integración
 
-### Technologies
-* R 
-* Python
-* D3
-* PostGres, MySql
-* Pandas, jupyter
-* HTML
-* JavaScript
-* etc. 
+- **Punto 1:** ambos congelan etiquetas, columnas del manifiesto, identificadores de grupo, semilla y métricas. Persona B puede preparar el EDA mientras Persona A crea la primera selección.
+- **Punto 2:** Persona A entrega una primera selección y manifiesto; Persona B hace EDA y devuelve hallazgos antes de congelar los datos.
+- **Punto 3:** Persona A aplica las correcciones acordadas y congela manifiesto y particiones. Persona B los consume sin volver a muestrear ni crear un split alternativo.
+- **Punto 4:** ambos guardan predicciones del mismo test con `image_id`, etiqueta real, etiqueta predicha y configuración del modelo. Comparan modelos sin volver a ajustar con el test.
+- **Cierre:** Persona A estabiliza `predict(image)` para la CNN y su estimación de tamaño; Persona B conecta esa API a la interfaz. Ambos revisan errores, límites, ética, resultados, informe IEEE de máximo siete páginas y video de máximo diez minutos.
 
-## Project Description
-(Provide a more detailed overview of the project.  Talk a bit about your data sources and what questions and hypotheses you are exploring. What specific data analysis/visualization and modeling work are you using to solve the problem? What blockers and challenges are you facing?  Feel free to number or bullet point things here)
+El contexto operativo para la otra persona está en el [skill del clasificador de frutas](skills/plan-clasificador-frutas/SKILL.md).
 
-## Getting Started
-Instructions for contributors
-1. Clone this repo (for help see this [tutorial](https://help.github.com/articles/cloning-a-repository/)).
-2. Raw Data is being kept [here](Repo folder containing raw data) within this repo.
+Los datasets, checkpoints y logs generados no se guardan por defecto en Git. Registra la procedencia, licencia, versión y checksum de cada fuente; no incluyas datos personales o credenciales.
 
-    *If using offline data mention that and how contributors may obtain the data )*
-    
-3. Data processing/transformation scripts are being kept [here](Repo folder containing data processing scripts/notebooks)
-4. etc...
+## Seguridad pendiente
 
-*If your project is well underway and setup is fairly complicated (ie. requires installation of many packages) create another "setup.md" file and link to it here*  
-
-5. Follow setup [instructions](Link to file)
-
-## Featured Notebooks/Analysis/Deliverables
-* [Notebook/Markdown/Slide Deck Title](link)
-* [Notebook/Markdown/Slide DeckTitle](link)
-* [Blog Post](link)
-
-
+Los documentos de conexión heredados bajo `sources/` incluyen material de autenticación. Deben tratarse como expuestos: rota esas credenciales antes de volver a utilizarlas y usa variables de entorno o un gestor de secretos. No copies esos valores a código, notebooks, informes ni archivos de configuración versionados.

@@ -1,0 +1,42 @@
+# Python y entornos locales
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Datos originales/derivados: versionar manifiestos, no lotes de imágenes
+/data/raw/**
+!/data/raw/README.md
+!/data/raw/.gitkeep
+/data/external/**
+!/data/external/README.md
+!/data/external/.gitkeep
+/data/interim/**
+!/data/interim/README.md
+!/data/interim/.gitkeep
+/data/processed/**
+!/data/processed/README.md
+!/data/processed/.gitkeep
+
+# Artefactos pesados y logs regenerables
+/experiments/logs/**
+!/experiments/logs/.gitkeep
+/experiments/checkpoints/**
+!/experiments/checkpoints/.gitkeep
+*.pt
+*.pth
+*.ckpt

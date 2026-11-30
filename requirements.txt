@@ -1,0 +1,10 @@
+# Dependencias directas del stack propuesto; fijar versiones tras validar el entorno.
+numpy
+pandas
+scikit-learn
+scikit-image
+opencv-python
+Pillow
+torch
+torchvision
+matplotlib
